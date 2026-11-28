@@ -21,6 +21,7 @@
  *   node ds-specs.js --match palo --report auto 120G        one vendor (palo, cisco, ftd, meraki, all)
  *   node ds-specs.js --match auto --report auto PA-3410     competitor -> closest FortiGate
  *   node ds-specs.js --match auto --min-ports 10G:6 --report auto MX450   only models with 6+ ports at 10G or faster
+ *   node ds-specs.js --match auto --add FG-2600F/-DC --report auto PA-3430   match report plus an extra model (repeatable, 5 models max)
  *   node ds-specs.js --data ds-models.json --palo-data pa-models.json --cisco-data cisco-models.json ...
  *
  * Output (FortiGate only): { source, resolved[], unresolved[], report, report_path, artifact }
@@ -39,6 +40,7 @@ var VERSION = '2.0.0';
 // Pinned to this version's branch so the template always matches the helper.
 var TEMPLATE_URL = 'https://raw.githubusercontent.com/jclark1978/ds-grabber/fortiagent-h2h-v2.0.0/skills/fortiagent/fortigate-head-to-head/fortigate-head-to-head-template.html';
 var MIN_PORTS = []; // [{ speed: 10, count: 6, label: '10G' }] from --min-ports 10G:6
+var ADD_IDS = []; // model IDs from --add (match mode): extra models kept beside the match picks
 var BASES = {
   fortinet: 'https://raw.githubusercontent.com/jclark1978/ds-grabber/main/',
   palo: 'https://raw.githubusercontent.com/jclark1978/palo-ds-grabber/main/',
@@ -731,17 +733,33 @@ function writeReport(out, payloadObj) {
   fs.writeFileSync(path.basename(out), html.replace(re, function () { return block; }), 'utf8');
   return path.basename(out);
 }
-// One artifact per comparison, identified by the exact set of models in the report (sorted, so the
-// order typed and compare vs match mode do not matter). A different set is a different artifact.
-// The title lists the actual models, so it stays true for the artifact's life (titles cannot be renamed).
-// Artifacts are reused only within one chat (the agent finds the earlier key in the conversation); no memory is used.
-function artifactInfo(ids, names, payload) {
-  var key = 'h2h:' + ids.slice().sort(function (a, b) { return a.localeCompare(b); }).join('+');
+// Artifact identity. Titles cannot be renamed, so each title must stay true for the artifact's life.
+// Compare runs: one artifact per exact set of models. Match runs: one artifact per source and target,
+// with --add models written into it as new versions. Reuse happens only within one chat; no memory is used.
+function artifactInfo(ids, names, payload, m) {
+  var ports = MIN_PORTS.length ? ':ports=' + MIN_PORTS.map(function (r) { return r.label + 'x' + r.count; }).join(',') : '';
   var shortName = function (n) { return String(n).replace(/^FortiGate\s+Rugged\s+/, 'Rugged ').replace(/^FortiGate\s+/, ''); };
   var tight = function (n) { return shortName(n).replace(/^Palo Alto\s+/, '').replace(/^Cisco Meraki\s+/, '').replace(/^Cisco\s+/, ''); };
-  var title = 'Head-to-Head: ' + names.map(shortName).join(' vs ');
-  if (title.length > 80) title = 'Head-to-Head: ' + names.map(tight).join(' vs ');
-  // Fingerprint of the embedded data: the same datasheet data gives the same value on every run.
+  var key, title;
+  if (m) {
+    // A match report is one artifact for its source and target, and models added with --add go into it as new
+    // versions, so the open panel refreshes. The title must stay true as models are added.
+    var t = m.source_is_fg ? String(m.match).toLowerCase() : 'fortigate', who = [];
+    key = 'h2h-match:' + t.replace(/\+/g, ',') + ':' + m.source_id + ports;
+    if (/auto|all|competitors/.test(t)) who = ['competitors'];
+    else {
+      if (/palo|pa\b|pan/.test(t)) who.push('Palo Alto');
+      if (/cisco/.test(t)) who.push('Cisco');
+      else { if (/ftd|firepower|securefirewall|sfw/.test(t)) who.push('Cisco FTD'); if (/meraki|mx/.test(t)) who.push('Meraki MX'); }
+      if (/fortigate|fortinet|fg/.test(t)) who.push('FortiGate');
+    }
+    title = 'Head-to-Head: ' + shortName(m.source_name) + ' vs closest ' + (who.length < 3 ? who.join(' and ') : who.slice(0, -1).join(', ') + ', and ' + who[who.length - 1]);
+  } else {
+    // A compare report is one artifact per exact set of models.
+    key = 'h2h:' + ids.slice().sort(function (a, b) { return a.localeCompare(b); }).join('+') + ports;
+    title = 'Head-to-Head: ' + names.map(shortName).join(' vs ');
+    if (title.length > 80) title = 'Head-to-Head: ' + names.map(tight).join(' vs ');
+  }
   var fingerprint = require('crypto').createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 12);
   return { key: key, title: title, fingerprint: fingerprint };
 }
@@ -772,6 +790,7 @@ function main() {
       if (!mm) return fail('--min-ports needs SPEED:COUNT, for example 10G:6 or 25G:2');
       MIN_PORTS.push({ speed: parseFloat(mm[1]), count: parseInt(mm[2], 10), label: mm[1] + 'G' });
     }
+    else if (args[i] === '--add') { var ad = args[++i]; if (!ad) return fail('--add needs a model ID'); ADD_IDS.push(ad); }
     else if (args[i] === '--version') { process.stdout.write(JSON.stringify({ version: VERSION }) + '\n'); return Promise.resolve(); }
     else if (args[i] === '--records') { /* accepted for compatibility */ }
     else queries.push(args[i]);
@@ -779,6 +798,7 @@ function main() {
   if (!queries.length) return fail('no models given. Usage: node ds-specs.js [--match auto] [--report auto] 90G 120G');
   if (queries.length > 5) return fail("compare up to 5 models at a time");
   if (match && queries.length !== 1) return fail('--match takes exactly one model');
+  if (ADD_IDS.length && !match) return fail('--add works with --match; for named models, list them all instead');
   if (report && report !== 'auto' && !/\.html$/i.test(report)) return fail('--report needs "auto" or a .html file name');
 
   var hints = queries.map(vendorHint);
@@ -892,6 +912,21 @@ function finishCross(fg, comp, items, unresolved, report, match) {
       matchOut.results.push(m.out);
       picked.push(m.best.it);
     });
+    if (ADD_IDS.length) {
+      var all = pools.fortinet.concat(comp ? comp[0].index.concat(comp[1].index) : []);
+      matchOut.added = [];
+      for (var ai = 0; ai < ADD_IDS.length; ai++) {
+        var want = String(ADD_IDS[ai]).toUpperCase();
+        var hit = all.filter(function (p) { return String(p.model_id).toUpperCase() === want; })[0];
+        if (!hit) return fail('--add model not found in the datasheet data: ' + ADD_IDS[ai]);
+        if (picked.some(function (p) { return p.rec.model_id === hit.rec.model_id; })) continue;
+        picked.push(hit);
+        matchOut.added.push(displayName(hit));
+      }
+      if (picked.length > 5) return fail('a comparison holds up to 5 models; this would make ' + picked.length);
+    }
+    matchOut.request = { source: src.rec.model_id, match: String(match), min_ports: MIN_PORTS.map(function (r) { return r.label + ':' + r.count; }),
+                         adds: picked.filter(function (p, k) { return k > 0 && !matchOut.results.some(function (r) { return r.best.model_id === p.rec.model_id; }); }).map(function (p) { return p.rec.model_id; }) };
     items = picked;
     out.match = matchOut;
   }
@@ -920,7 +955,8 @@ function finishCross(fg, comp, items, unresolved, report, match) {
     var name = report === 'auto' ? autoName(items.map(function (it) { return it.rec.model_id; })) : report;
     out.report = writeReport(name, { version: VERSION, cross: { columns: items.map(displayRecord), rows: cross.rows, caveats: cross.caveats, match: matchOut } });
     out.report_path = path.resolve(out.report);
-    out.artifact = artifactInfo(items.map(function (it) { return it.rec.model_id; }), items.map(displayName), { columns: items.map(displayRecord), rows: cross.rows });
+    out.artifact = artifactInfo(items.map(function (it) { return it.rec.model_id; }), items.map(displayName), { columns: items.map(displayRecord), rows: cross.rows },
+      matchOut ? { source_id: matchOut.source_model_id, source_name: matchOut.source_model, match: match, source_is_fg: items.some(function (it) { return it.rec.model_id === matchOut.source_model_id && it.line === 'fortinet'; }) } : null);
   }
   process.stdout.write(JSON.stringify(out, null, 1) + '\n');
 }

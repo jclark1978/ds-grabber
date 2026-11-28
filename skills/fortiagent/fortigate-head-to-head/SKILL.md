@@ -61,6 +61,7 @@ The fetch is the purpose of this skill and is expected on every run. Setup is tw
 | A FortiGate to replace a competitor: "what FortiGate replaces a PA-3410" | `node ds-specs.js --match auto --report auto PA-3410` |
 | A port requirement: "comparable to an MX450 with at least 6 x 10G ports" | `node ds-specs.js --match auto --min-ports 10G:6 --report auto MX450` |
 | Ports on named models: "does the 200G have 6 x 10G" | `node ds-specs.js --min-ports 10G:6 --report auto 200G` |
+| A request sent from a match report's "Ask FortiAgent to add" button | The exact command in the message (it uses `--add`); see Requests sent from the report |
 
 `--min-ports SPEED:COUNT` counts fixed data ports at that speed or faster (10G:6 means six ports that run at 10G or more; 25G ports count toward 10G). It can be repeated (`--min-ports 10G:6 --min-ports 25G:2`). In match mode only models that pass are picked. Management, HA, console, USB and modular expansion slots are not counted.
 
@@ -121,8 +122,10 @@ When `no_report` says "no comparable model found" (for example a Palo Alto reque
 The command in Step 0 already wrote the report file (`report`) in the session working directory, from the skill's template, with the data embedded. Publish that file as `index.html` of a FortiAgent artifact page. Do this in the same turn as the helper run, before the chat reply: an artifact still empty when the turn ends is discarded.
 
 How artifacts behave, so the steps below make sense:
-- An artifact is one comparison: the exact set of models in the report. `artifact.key` is built from those model IDs, sorted, so the same models give the same key whether the run was a match or a compare and whatever order they were typed. A different set of models, even one more or one fewer, is a different artifact.
-- Titles cannot be changed after `create_artifact`, so an artifact never receives a report for a different set of models.
+- Titles cannot be changed after `create_artifact`, so each artifact's identity is chosen so its title stays true. The helper builds `artifact.key` and `artifact.title` for you:
+  - Compare run (named models): one artifact per exact set of models, title lists them. A different set is a different artifact.
+  - Match run: one artifact per source model and target, title like "Head-to-Head: Palo Alto PA-3430 vs closest FortiGate". Models added with `--add` keep the same key, so they go into the same artifact as a new version.
+- The side panel refreshes when the artifact it shows gets a new version. That is why adding a model updates the open report instead of creating a new one.
 - There is no tool to list, find or open artifacts. This skill reuses an artifact only within the current chat, where the earlier turn is still in the conversation. Never save artifact IDs or keys to memory: FortiAgent memory is small and shared with everything else the user keeps there.
 - Every write saves a version and puts an Open card for the artifact in the chat. A read does neither. So a rerun always writes, even when the data has not changed.
 - The side panel never switches to a different artifact on its own. When a turn creates a new artifact while another one is open, the user only sees the new one through its card.
@@ -149,10 +152,11 @@ What the report contains:
 ## Requests sent from the report
 A message sent from the artifact arrives as the user's next turn, marked as sent from the artifact. Treat it as if the user typed it.
 
-"FortiGate Head-to-Head: add the <model> to this comparison ... Run the compare command with these model IDs exactly: <IDs>":
-- Run `node ds-specs.js --report auto <IDs>` with every ID from the message, each as its own argument, in the order given. Do not use `--match`; this is a compare run of the listed models.
-- Keep every model from the earlier comparison. Do not swap one out, and do not ask which to keep: up to 5 models is supported.
-- Post the cross-vendor chat output from Step 2b and publish as in Step 3. The model set is new, so `artifact.key` is new and the report gets its own artifact; the earlier artifact stays as it was. Start the reply with the "New report created" line from Step 3, item 9.
+"FortiGate Head-to-Head: add the <model> to this report ... Update this same report. Run exactly: <command>":
+- Download the helper as in Step 0 if this chat has not, then run the command from the message exactly as written. It is a match run with `--add`, so the match section stays and the new model joins it.
+- Keep every model already in the report. Do not swap one out, and do not ask which to keep: up to 5 models is supported.
+- `artifact.key` is the same as the open report's, so Step 3 finds that artifact in this chat and writes a new version to it, with `summary` "Added <model>, data <artifact.fingerprint>". The open panel refreshes to show it. Do not create a new artifact for an add.
+- Start the reply with: "Added the <model> to the open report. It refreshes in the panel; earlier versions stay in its version list." Then post the cross-vendor chat output from Step 2b.
 
 ## Rules
 - Every spec comes from the datasheet data through `ds-specs.js`. Never invent or remember a value, for any vendor. If something is not found, say so.

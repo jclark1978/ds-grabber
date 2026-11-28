@@ -327,7 +327,7 @@ table.mt td,table.mt th{font-size:13px}
   /* ---------- Cross-vendor report (v1.1) ---------- */
   function renderCross(c){
     var cols=c.columns, n=cols.length;
-    window.__crossCols=cols;
+    window.__crossCols=cols; window.__cross0=c;
     var names=cols.map(function(m){return m.model;});
     document.title=names.join(' vs ')+' | FortiGate Competitive Head-to-Head';
     document.querySelector('.eyebrow').textContent='FortiGate Competitive Head-to-Head';
@@ -360,6 +360,7 @@ table.mt td,table.mt th{font-size:13px}
               '<td class="v">'+esc(b.anchor)+'</td><td>'+pctBadge(b.diff_pct)+'</td><td>'+(al?esc(al.model)+' ('+esc(al.anchor)+', '+pctText(al.diff_pct)+')'+addButton(al):'None')+'</td></tr>';
           }).join('')+'</tbody></table></div>';
       }
+      if(mm.added&&mm.added.length) mh+='<div class="muted" style="margin-top:8px">Added to this comparison: '+esc(mm.added.join(', '))+'.</div>';
       if(mm.results.some(function(r){return r.alternative;})) mh+='<div class="status" id="addstatus" aria-live="polite"></div>';
       if(mm.unmatched&&mm.unmatched.length) mh+='<ul class="tight">'+mm.unmatched.map(function(s){return '<li><b>'+esc(s.vendor_label)+':</b> no match, '+esc(s.reason)+'.</li>';}).join('')+'</ul>';
       h+='<div class="note">'+mh+'</div>';
@@ -438,15 +439,19 @@ table.mt td,table.mt th{font-size:13px}
   /* ---------- Add the next size to the comparison (FortiAgent only; hidden in exports, shared views and print) ---------- */
   var ADDS=[];
   function addButton(al){
-    if(!IN_AGENT||!window.__crossCols) return '';
+    var c=window.__cross0, req=c&&c.match&&c.match.request;
+    if(!IN_AGENT||!req||!window.__crossCols) return '';
     var cols=window.__crossCols;
+    if(cols.length>=5) return '';
     if(cols.some(function(m){return m.model_id===al.model_id;})) return '';
-    var names=cols.map(function(m){return m.model;}).concat([al.model]);
-    var ids=cols.map(function(m){return m.model_id;}).concat([al.model_id]);
-    var text='FortiGate Head-to-Head: add the '+al.model+' to this comparison. Keep every model already in it ('+
-      cols.map(function(m){return m.model;}).join(', ')+') and add the '+al.model+' as another model to compare, '+names.length+' models in total. '+
-      'Run the compare command with these model IDs exactly: '+ids.join(' ');
-    ADDS.push({text:text, count:names.length});
+    var cmd='node ds-specs.js --match '+req.match+
+      (req.min_ports||[]).map(function(p){return ' --min-ports '+p;}).join('')+
+      (req.adds||[]).concat([al.model_id]).map(function(id){return ' --add '+id;}).join('')+
+      ' --report auto '+req.source;
+    var text='FortiGate Head-to-Head: add the '+al.model+' to this report. Keep every model already in it ('+
+      cols.map(function(m){return m.model;}).join(', ')+') and add the '+al.model+', '+(cols.length+1)+' models in total. '+
+      'Update this same report. Run exactly: '+cmd;
+    ADDS.push({text:text, model:al.model});
     return '<button class="addbtn" data-x="add" data-i="'+(ADDS.length-1)+'" hidden>Ask FortiAgent to add</button>';
   }
   function enableAdd(){
@@ -464,7 +469,7 @@ table.mt td,table.mt th{font-size:13px}
     Array.prototype.forEach.call(btns,function(b){ b.classList.add('cool'); });
     setTimeout(function(){ Array.prototype.forEach.call(btns,function(b){ b.classList.remove('cool'); }); },5000);
     try{
-      window.fortiagent.sendMessage(a.text.slice(0,4000)).then(function(){ say('Sent. FortiAgent is building a new report with these '+a.count+' models. Open it from the new card in the chat; this panel keeps showing the current report.'); })
+      window.fortiagent.sendMessage(a.text.slice(0,4000)).then(function(){ say('Sent. FortiAgent is adding the '+a.model+'. This report refreshes here when the new version is saved.'); })
         .catch(function(err){ say('Could not send ('+(err&&err.message?err.message:'not available')+').'); });
     }catch(e){ say('Could not send.'); }
   }
