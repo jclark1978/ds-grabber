@@ -25,7 +25,7 @@
  *
  * Output (FortiGate only): { source, resolved[], unresolved[], report, report_path, artifact }
  * Output (cross-vendor):   adds mode, cross_vendor, match, table_md, caveats; resolved[] adds vendor, software.
- * artifact = { key, title, memory_record, memory_line, fingerprint } when a report was written.
+ * artifact = { key, title, fingerprint } when a report was written.
  * no_report = the reason when no report was written.
  * On failure: { "error": "..." } and exit code 1.
  */
@@ -734,7 +734,7 @@ function writeReport(out, payloadObj) {
 // One artifact per comparison, identified by the exact set of models in the report (sorted, so the
 // order typed and compare vs match mode do not matter). A different set is a different artifact.
 // The title lists the actual models, so it stays true for the artifact's life (titles cannot be renamed).
-var MEMORY_RECORD = 'FGT-H2H artifacts';
+// Artifacts are reused only within one chat (the agent finds the earlier key in the conversation); no memory is used.
 function artifactInfo(ids, names, payload) {
   var key = 'h2h:' + ids.slice().sort(function (a, b) { return a.localeCompare(b); }).join('+');
   var shortName = function (n) { return String(n).replace(/^FortiGate\s+Rugged\s+/, 'Rugged ').replace(/^FortiGate\s+/, ''); };
@@ -743,7 +743,7 @@ function artifactInfo(ids, names, payload) {
   if (title.length > 80) title = 'Head-to-Head: ' + names.map(tight).join(' vs ');
   // Fingerprint of the embedded data: the same datasheet data gives the same value on every run.
   var fingerprint = require('crypto').createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 12);
-  return { key: key, title: title, memory_record: MEMORY_RECORD, memory_line: key + ' = <artifactId>', fingerprint: fingerprint };
+  return { key: key, title: title, fingerprint: fingerprint };
 }
 function autoName(ids) {
   var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };

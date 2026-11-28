@@ -446,7 +446,7 @@ table.mt td,table.mt th{font-size:13px}
     var text='FortiGate Head-to-Head: add the '+al.model+' to this comparison. Keep every model already in it ('+
       cols.map(function(m){return m.model;}).join(', ')+') and add the '+al.model+' as another model to compare, '+names.length+' models in total. '+
       'Run the compare command with these model IDs exactly: '+ids.join(' ');
-    ADDS.push(text);
+    ADDS.push({text:text, count:names.length});
     return '<button class="addbtn" data-x="add" data-i="'+(ADDS.length-1)+'" hidden>Ask FortiAgent to add</button>';
   }
   function enableAdd(){
@@ -458,13 +458,13 @@ table.mt td,table.mt th{font-size:13px}
     }catch(e){}
   }
   function sendAdd(i){
-    var text=ADDS[i]; if(!text) return;
+    var a=ADDS[i]; if(!a) return;
     var st=document.getElementById('addstatus'), say=function(t){ if(st) st.textContent=t; };
     var btns=document.querySelectorAll('.addbtn');
     Array.prototype.forEach.call(btns,function(b){ b.classList.add('cool'); });
     setTimeout(function(){ Array.prototype.forEach.call(btns,function(b){ b.classList.remove('cool'); }); },5000);
     try{
-      window.fortiagent.sendMessage(text.slice(0,4000)).then(function(){ say('Sent to the chat.'); })
+      window.fortiagent.sendMessage(a.text.slice(0,4000)).then(function(){ say('Sent. FortiAgent is building a new report with these '+a.count+' models. Open it from the new card in the chat; this panel keeps showing the current report.'); })
         .catch(function(err){ say('Could not send ('+(err&&err.message?err.message:'not available')+').'); });
     }catch(e){ say('Could not send.'); }
   }
