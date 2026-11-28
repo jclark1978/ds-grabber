@@ -5,19 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FortiGate Head-to-Head</title>
 <!--
-  FORTIGATE HEAD-TO-HEAD TEMPLATE v1.1 (FortiGate only, or FortiGate vs Palo Alto / Cisco FTD / Meraki MX)
-  DO NOT EDIT ANYTHING IN THIS FILE EXCEPT THE JSON INSIDE <script id="compare-data">.
-  The page renders entirely from that JSON. Same layout every run.
+  FORTIGATE HEAD-TO-HEAD TEMPLATE v2.0 (FortiAgent artifact page)
+  FortiGate only, or FortiGate vs Palo Alto / Cisco FTD / Meraki MX.
+  ds-specs.js fills ONLY the JSON inside <script id="compare-data">. Nothing else changes per run.
+  Published as index.html of a FortiAgent artifact created with the Fortinet brand style,
+  which installs style/tokens.css and style/logos/. Every token has a fallback, so the page
+  also renders as a plain file. All data is embedded: no network requests.
 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap">
+<link rel="stylesheet" href="style/tokens.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
 :root{
-  --red:#DA291C;--black:#000;--white:#FFF;--light:#F0F0F0;--green:#3CB17E;--blue:#307FE2;
-  --xdark:#464646;--dark:#646464;--med:#969696;--grey:#C8C8C8;
-  --red-t:#F8E4E2;--green-t:#E4F4ED;--blue-t:#E6EFFB;
+  --red:var(--ftnt-red,#DA291C);--black:var(--ftnt-black,#000000);--white:var(--ftnt-white,#FFFFFF);
+  --light:var(--ftnt-light-grey,#F0F0F0);--green:var(--ftnt-green,#3CB17E);--blue:var(--ftnt-blue,#307FE2);
+  --xdark:var(--ftnt-extra-dark-grey,#464646);--dark:var(--ftnt-dark-grey,#646464);
+  --med:var(--ftnt-medium-grey,#969696);--grey:var(--ftnt-grey,#C8C8C8);
+  --red-t:var(--ftnt-red-t1,#FBE9E8);--green-t:var(--ftnt-green-t1,#EBF7F2);--blue-t:var(--ftnt-blue-t1,#EAF2FC);
+  --silver-t1:var(--ftnt-silver-t1,#F6F7F9);--silver-t2:var(--ftnt-silver-t2,#ECF0F4);
 }
 *{box-sizing:border-box}
-body{font-family:'Inter','Segoe UI','Helvetica Neue',sans-serif;background:var(--white);color:var(--xdark);margin:0;font-size:15px;line-height:1.5}
+body{font-family:'Inter',Arial;background:var(--white);color:var(--xdark);margin:0;font-size:15px;line-height:1.5}
 a{color:var(--blue);text-decoration:none}
 a:hover{text-decoration:underline}
 a.ext::after{content:" \2197";font-size:11px}
@@ -25,6 +33,7 @@ a.ext::after{content:" \2197";font-size:11px}
 
 /* Header */
 .hdr{border-top:6px solid var(--red);padding-top:20px;margin-bottom:20px}
+.logo{display:block;width:150px;height:auto;margin:0 0 14px}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:0 0 6px}
 h1{font-size:28px;font-weight:700;color:var(--black);margin:0 0 4px;line-height:1.2}
 .sub{font-size:13px;color:var(--dark);margin:0}
@@ -33,6 +42,9 @@ h1{font-size:28px;font-weight:700;color:var(--black);margin:0 0 4px;line-height:
 .toolbar h2{font-size:20px;margin:0;color:var(--black)}
 .tbtn{font:inherit;font-size:12px;font-weight:600;background:var(--light);border:none;border-radius:0 8px 0 0;padding:6px 12px;cursor:pointer;color:var(--xdark);margin-left:6px}
 .tbtn:hover{background:var(--grey)}
+.status{font-size:12px;color:var(--dark);min-height:18px;margin-top:4px}
+.copybox{display:none;margin:8px 0 16px}
+.copybox textarea{width:100%;height:140px;font:12px/1.4 Arial;border:1px solid var(--grey);padding:8px;color:var(--xdark)}
 
 .label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dark);margin:0 0 8px}
 
@@ -81,15 +93,15 @@ ul.tight li{margin-bottom:4px}
 .qtag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:0 5px;border-radius:3px;background:var(--red-t);color:var(--red);margin-left:4px;vertical-align:1px}
 td.v.best .metric{font-weight:400}
 /* Competitor columns: light cool tint so FortiGate columns stand apart */
-th.cv{background:#E3E8EF}
-td.cv{background:#F4F6F9}
+th.cv{background:var(--silver-t2)}
+td.cv{background:var(--silver-t1)}
 th .thv{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
 th.cv .thv{color:var(--dark)}
 @media print{th.cv,td.cv{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 table.mt td,table.mt th{font-size:13px}
 .all td{font-size:12px;padding:5px 10px}
 @media print{
-  .tbtns{display:none}
+  .tbtns,.copybox,.status{display:none!important}
   .page{padding:0;max-width:none}
   details.sec{break-inside:avoid}
   details.sec:not([open])>*:not(summary){display:block}
@@ -97,33 +109,39 @@ table.mt td,table.mt th{font-size:13px}
 @media (max-width:600px){
   .page{padding:20px 16px 48px}
   h1{font-size:22px}
+  .models{grid-template-columns:1fr!important}
+  table{font-size:12px}
+  thead th,tbody td{padding:6px 6px}
+  .toolbar .tbtns{display:flex;flex-wrap:wrap;gap:6px}
+  .toolbar .tbtn{margin-left:0}
 }
 </style>
 </head>
 <body>
 <div class="page">
   <header class="hdr">
+    <img class="logo" id="logo" src="style/logos/fortinet-logo-rgb-black-red.svg" alt="Fortinet">
     <p class="eyebrow">FortiGate Head-to-Head</p>
     <h1 id="title">Side-by-Side Comparison</h1>
     <p class="sub" id="subtitle">Loading datasheet data...</p>
   </header>
   <main id="main"></main>
+  <div class="copybox" id="copybox"><p class="label" id="copylabel">Copy this text</p><textarea id="copytext" readonly></textarea></div>
   <p class="foot" id="foot"></p>
 </div>
 
-<!-- ===================== DATA: THE ONLY PART THE AGENT FILLS IN =====================
-  "models":  2 to 4 model_id values from ds-grabber data/index.json, in display order.
-             The page fetches each model's record from GitHub when it opens.
-  "records": optional. Full model records (data/models/<id>.json) to embed a snapshot
-             that works offline. When present, "models" is ignored.
+<!-- ===================== DATA: THE ONLY PART ds-specs.js FILLS IN =====================
+  FortiGate only: {"models":[model_id...], "records":[full ds-grabber records]}
+  Cross-vendor:   {"version":"2.0.0", "cross":{columns, rows, caveats, match}}
+  Data is always embedded. The page makes no network requests (artifact sandbox).
 -->
-<script id="compare-data" type="application/json">{"models": ["FG-90G", "FG-120G"], "records": []}</script>
+<script id="compare-data" type="application/json">{"models": [], "records": []}</script>
 <!-- ================================================================================= -->
 
 <script>
 (function(){
-  var DATA_BASE = "https://raw.githubusercontent.com/jclark1978/ds-grabber/main/";
-
+  // Inside FortiAgent the artifact's own export handles PDF, so the Print button shows only in a plain file.
+  var IN_AGENT = !!window.fortiagent;
   // [field, label, kind, direction] direction: 1 higher is better, -1 lower is better, 0 none
   var SECTIONS = [
     ["Threat Protection Performance", [
@@ -178,24 +196,13 @@ table.mt td,table.mt th{font-size:13px}
     if(typeof v==='number') return num(v);
     return String(v);
   }
-  function isNoneText(t){ return /^\s*[—–-]?\s*(n\/?a|n\.a\.|none|not supported)?\s*$/i.test(t||''); }
-
-  function getJSON(url){ return fetch(url).then(function(r){ if(!r.ok) throw new Error('Could not load '+url+' ('+r.status+')'); return r.json(); }); }
+  function isNoneText(t){ return /^\s*[\u2014\u2013-]?\s*(n\/?a|n\.a\.|none|not supported)?\s*$/i.test(t||''); }
 
   function load(){
     var cfg = JSON.parse(document.getElementById('compare-data').textContent||'{}');
-    if(cfg.cross) return Promise.resolve({cross:cfg.cross, live:false});
-    if(cfg.records && cfg.records.length) return Promise.resolve({models:cfg.records, live:false});
-    var q = new URLSearchParams(location.search).get('models');
-    var ids = q ? q.split(',').map(function(s){return s.trim();}).filter(Boolean) : (cfg.models||[]);
-    if(!ids.length) return Promise.reject(new Error('No models listed in the compare-data block.'));
-    return getJSON(DATA_BASE+'data/index.json').then(function(index){
-      return Promise.all(ids.map(function(id){
-        var hit = index.models.filter(function(m){ return m.model_id.toUpperCase()===id.toUpperCase(); })[0];
-        if(!hit) throw new Error('Model not found in the datasheet index: '+id);
-        return getJSON(DATA_BASE+hit.file);
-      }));
-    }).then(function(models){ return {models:models, live:true}; });
+    if(cfg.cross) return {cross:cfg.cross};
+    if(cfg.records && cfg.records.length) return {models:cfg.records};
+    throw new Error('No datasheet data is embedded in this report. Run the FortiGate Head-to-Head skill again.');
   }
 
   function cell(m,key,kind){
@@ -223,7 +230,7 @@ table.mt td,table.mt th{font-size:13px}
     return colgroup(models.length,two)+'<thead><tr><th>Specification</th>'+models.map(function(m){return '<th>'+esc(m.model)+'</th>';}).join('')+
       (two?'<th>'+esc(short(models[1]))+' vs '+esc(short(models[0]))+'</th>':'')+'</tr></thead>';
   }
-  // Title/short name: drop the FortiGate family word (the eyebrow already says it); keep FortiWiFi and Rugged.
+  // Title/short name: the eyebrow already says FortiGate, so the family word is left out; FortiWiFi and Rugged stay.
   function short(m){ return m.model.replace(/^FortiGate\s+Rugged\s+/,'Rugged ').replace(/^FortiGate\s+/,''); }
 
   function specRows(models,rows){
@@ -253,7 +260,7 @@ table.mt td,table.mt th{font-size:13px}
           return '<td class="v">'+(items.join('<br>')||'None listed')+'</td>';
         }
         var t=fmt(v);
-        return '<td class="v">'+esc(/^[—–-]$/.test(t)?'None':t)+'</td>';
+        return '<td class="v">'+esc(/^[\u2014\u2013-]$/.test(t)?'None':t)+'</td>';
       }).join('')+(models.length===2?'<td></td>':'')+'</tr>';
     });
     return out;
@@ -276,7 +283,7 @@ table.mt td,table.mt th{font-size:13px}
 
     var h='<div class="toolbar"><h2>Side-by-Side</h2><span class="tbtns">'+
       '<button class="tbtn" data-x="open">Expand all</button><button class="tbtn" data-x="close">Collapse all</button>'+
-      '<button class="tbtn" data-x="csv">Export CSV</button><button class="tbtn" data-x="print">Print / Save PDF</button></span></div>';
+      '<button class="tbtn" data-x="csv">Copy CSV</button>'+(IN_AGENT?'':'<button class="tbtn" data-x="print">Print / Save PDF</button>')+'</span></div><div class="status" id="status" aria-live="polite"></div>';
 
     h+='<div class="models" style="grid-template-columns:repeat('+models.length+',1fr)">'+models.map(function(m){
       var url=m.source.spec_url||m.source.url;
@@ -305,7 +312,7 @@ table.mt td,table.mt th{font-size:13px}
 
     document.getElementById('main').innerHTML=h;
     var now=new Date();
-    document.getElementById('foot').textContent='FortiGate Head-to-Head · Template v1.1 · '+(res.live?'Data loaded live from ds-grabber':'Embedded data snapshot')+' · Generated '+now.toISOString().slice(0,16).replace('T',' ');
+    document.getElementById('foot').textContent='FortiGate Head-to-Head · Template v2.0 · Embedded data snapshot from ds-grabber · Generated '+now.toISOString().slice(0,16).replace('T',' ');
     window.__models=models;
   }
 
@@ -321,7 +328,7 @@ table.mt td,table.mt th{font-size:13px}
 
     var h='<div class="toolbar"><h2>Side-by-Side</h2><span class="tbtns">'+
       '<button class="tbtn" data-x="open">Expand all</button><button class="tbtn" data-x="close">Collapse all</button>'+
-      '<button class="tbtn" data-x="csv">Export CSV</button><button class="tbtn" data-x="print">Print / Save PDF</button></span></div>';
+      '<button class="tbtn" data-x="csv">Copy CSV</button>'+(IN_AGENT?'':'<button class="tbtn" data-x="print">Print / Save PDF</button>')+'</span></div><div class="status" id="status" aria-live="polite"></div>';
 
     h+='<div class="models" style="grid-template-columns:repeat('+n+',1fr)">'+cols.map(function(m){
       var url=m.source.spec_url||m.source.url;
@@ -345,7 +352,7 @@ table.mt td,table.mt th{font-size:13px}
               '<td class="v">'+esc(b.anchor)+'</td><td>'+pctBadge(b.diff_pct)+'</td><td>'+(al?esc(al.model)+' ('+esc(al.anchor)+', '+pctText(al.diff_pct)+')':'None')+'</td></tr>';
           }).join('')+'</tbody></table></div>';
       }
-      if(mm.skipped&&mm.skipped.length) mh+='<ul class="tight">'+mm.skipped.map(function(s){return '<li><b>'+esc(s.vendor_label)+':</b> no match, '+esc(s.reason)+'.</li>';}).join('')+'</ul>';
+      if(mm.unmatched&&mm.unmatched.length) mh+='<ul class="tight">'+mm.unmatched.map(function(s){return '<li><b>'+esc(s.vendor_label)+':</b> no match, '+esc(s.reason)+'.</li>';}).join('')+'</ul>';
       h+='<div class="note">'+mh+'</div>';
     }
 
@@ -393,7 +400,7 @@ table.mt td,table.mt th{font-size:13px}
     h+='<details class="sec" open><summary>Test Conditions and Sources</summary>'+notes+'</details>';
 
     document.getElementById('main').innerHTML=h;
-    document.getElementById('foot').textContent='FortiGate Competitive Head-to-Head · Template v1.1 · Embedded data snapshot from ds-grabber, palo-ds-grabber and cisco-ds-grabber · Generated '+new Date().toISOString().slice(0,16).replace('T',' ');
+    document.getElementById('foot').textContent='FortiGate Competitive Head-to-Head · Template v2.0 · Embedded data snapshot from ds-grabber, palo-ds-grabber and cisco-ds-grabber · Generated '+new Date().toISOString().slice(0,16).replace('T',' ');
     window.__cross=c;
   }
   function pctText(p){ return p==null?'':(p>0?'+':'')+p+'%'; }
@@ -404,10 +411,10 @@ table.mt td,table.mt th{font-size:13px}
     rows.push(['Software'].concat(c.columns.map(function(m){return m.software;})));
     rows.push(['Datasheet'].concat(c.columns.map(function(m){return m.source.spec_url||m.source.url;})));
     var csv=rows.map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
-    var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='fortigate-competitive-head-to-head.csv'; a.click();
+    return csv;
   }
 
-  function exportCsv(){
+  function csvText(){
     if(window.__cross) return exportCrossCsv();
     var models=window.__models||[], rows=[['Specification'].concat(models.map(function(m){return m.model;}))];
     SECTIONS.forEach(function(s){ s[1].forEach(function(r){
@@ -416,21 +423,46 @@ table.mt td,table.mt th{font-size:13px}
     });});
     rows.push(['Datasheet'].concat(models.map(function(m){return m.source.spec_url||m.source.url;})));
     var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
-    var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='fortigate-head-to-head.csv'; a.click();
+    return csv;
+  }
+
+  /* ---------- Copy CSV, with a select-and-copy box when the clipboard is not available ---------- */
+  function setStatus(t){ var el=document.getElementById('status'); if(el) el.textContent=t; }
+  function showCopyBox(label,text){
+    var box=document.getElementById('copybox'), ta=document.getElementById('copytext');
+    document.getElementById('copylabel').textContent=label;
+    ta.value=text; box.style.display='block'; ta.focus(); ta.select();
+  }
+  function copyText(text,label){
+    var done=function(){ setStatus(label+' copied.'); };
+    var fallback=function(){ showCopyBox(label+': select and copy',text); setStatus('Copy is not available here. The text is selected below.'); };
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+      else fallback();
+    }catch(e){ fallback(); }
   }
 
   document.addEventListener('click',function(e){
     var x=e.target.closest('[data-x]'); if(!x) return;
     var k=x.getAttribute('data-x');
     if(k==='print') return window.print();
-    if(k==='csv') return exportCsv();
+    if(k==='csv') return copyText(csvText(),'CSV');
     Array.prototype.forEach.call(document.querySelectorAll('details.sec'),function(d){d.open=(k==='open');});
   });
 
-  load().then(render).catch(function(err){
+  // Hide the logo when the brand style files are not present (for example a plain exported file).
+  var logo=document.getElementById('logo');
+  if(logo){
+    logo.addEventListener('error',function(){ logo.style.display='none'; });
+    if(logo.complete&&!logo.naturalWidth) logo.style.display='none';
+  }
+
+  try{
+    render(load());
+  }catch(err){
     document.getElementById('subtitle').textContent='';
-    document.getElementById('main').innerHTML='<div class="empty">'+esc(err.message)+'</div>';
-  });
+    document.getElementById('main').innerHTML='<div class="empty">'+esc(err&&err.message?err.message:err)+'</div>';
+  }
 })();
 </script>
 </body>

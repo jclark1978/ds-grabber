@@ -5,12 +5,12 @@ description: Side-by-side comparison of 2 to 4 FortiGate, FortiWiFi or FortiGate
   FortiGate against Palo Alto PA-Series, Cisco Secure Firewall (FTD) and Cisco
   Meraki MX models from their own datasheets. Finds the closest competitor model
   for a FortiGate, or the closest FortiGate for a competitor model. Shows a table
-  in chat plus an HTML side-by-side report rendered from the skill's own
-  fortigate-head-to-head-template.html. Use when the user says "compare the 90G
-  and 120G", "120G vs PA-3410", "what's comparable to a 120G from Palo Alto",
-  "what FortiGate replaces a Firepower 1150", "match this MX85", "comparable to
-  an MX450 with at least 6 x 10G ports", or asks which model has more of a given
-  spec or enough ports.
+  in chat and publishes a Fortinet-branded side-by-side report as a FortiAgent
+  artifact, one artifact per comparison, updated in place on later runs. Use when
+  the user says "compare the 90G and 120G", "120G vs PA-3410", "what's comparable
+  to a 120G from Palo Alto", "what FortiGate replaces a Firepower 1150", "match
+  this MX85", "comparable to an MX450 with at least 6 x 10G ports", or asks which
+  model has more of a given spec or enough ports.
 ftnt-ai-agent:
   format: 3
   autoLoad: true
@@ -21,9 +21,9 @@ ftnt-ai-agent:
     - compare
     - competitive
     - sizing
-    - html
+    - artifact
 ---
-Version 1.2.0. Compare FortiGate models with each other or with Palo Alto, Cisco Secure Firewall (FTD) and Meraki MX models from datasheet data: every run posts a table in chat and writes an HTML side-by-side report with a button to open it. Everything is read-only. This skill is self-contained: it loads no other skill.
+Version 2.0.0. Compare FortiGate models with each other or with Palo Alto, Cisco Secure Firewall (FTD) and Meraki MX models from datasheet data. Every run posts a table in chat and publishes the full side-by-side report as a FortiAgent artifact page. Everything is read-only. This skill is self-contained: it loads no other skill.
 
 ## Data source
 All specs come from three projects that extract them from official datasheets every week. The skill's helper `ds-specs.js` does every fetch, match and size pick; never fetch or parse the data any other way.
@@ -38,12 +38,14 @@ All specs come from three projects that extract them from official datasheets ev
 - Competitor data is only fetched when a competitor model is named or a match is requested.
 
 ## Step 0: Set up and fetch
-The fetch is the purpose of this skill and is expected on every run. Setup is two plain commands at most; do not look for the files anywhere else.
+The fetch is the purpose of this skill and is expected on every run. Setup is two plain commands at most. Skill files are not on the local disk; do not look for them there.
 
 1. Download the helper into the session working directory, every run, without checking for it first:
-   `curl -s -o ds-specs.js https://raw.githubusercontent.com/jclark1978/ds-grabber/fortiagent-h2h-v1.2.0/skills/fortiagent/fortigate-head-to-head/ds-specs.js`
+   `curl -s -o ds-specs.js https://raw.githubusercontent.com/jclark1978/ds-grabber/fortiagent-h2h-v2.0.0/skills/fortiagent/fortigate-head-to-head/ds-specs.js`
    The helper downloads `fortigate-head-to-head-template.html` itself when a report needs it. No version check is needed.
-2. Only if that curl fails: write `ds-specs.js` from the skill's file of the same name. When the skill file output is cut short, the full text is in the saved tool-output file the result names; write it out with one command, using that file's path: `node -e "const fs=require('fs');fs.writeFileSync('ds-specs.js',JSON.parse(fs.readFileSync('<saved file>','utf8')).content)"`. Do the same for the template only if the helper reports it could not download it.
+2. Only if that curl fails: load `ds-specs.js` with the skill tool. The skill tool saves a large file as a tool-output file containing JSON; write it out with this exact command, using that file's path:
+   `node -e "const fs=require('fs');fs.writeFileSync('ds-specs.js',JSON.parse(fs.readFileSync(process.argv[1],'utf8')).content)" <tool-output-file>`
+   Do the same for `fortigate-head-to-head-template.html` (same command, that file name) only if the helper reports it could not download the template.
 3. Never search the disk for skill files, never copy them from other session folders, and never retype a file by hand.
 4. Pick the command from the request. Pass each model name exactly as typed, as one argument; quote names with spaces.
 
@@ -63,14 +65,16 @@ The fetch is the purpose of this skill and is expected on every run. Setup is tw
 `--min-ports SPEED:COUNT` counts fixed data ports at that speed or faster (10G:6 means six ports that run at 10G or more; 25G ports count toward 10G). It can be repeated (`--min-ports 10G:6 --min-ports 25G:2`). In match mode only models that pass are picked. Management, HA, console, USB and modular expansion slots are not counted.
 
 5. It prints one JSON object. Build everything you print from that output.
-   - FortiGate only: `source`, `resolved[]`, `unresolved[]` (each with `query` and `candidates`), `report`, `report_path`. This is the v1.0 output.
+   - FortiGate only: `source`, `resolved[]`, `unresolved[]` (each with `query` and `candidates`), `report`, `report_path`, `artifact`.
    - Cross-vendor (any competitor, or `--match`): also `cross_vendor: true`, `mode` ("compare" or "match"), `match` (match mode only), `table_md` (the chat table, ready to post), `caveats[]`, and `resolved[]` entries with `vendor`, `line` and `software`.
+   - `artifact` (only when a report file was written): `key`, `title` and `memory_record`, used in Step 3.
+   - `no_report` (only when no report file was written): the reason.
    - Every hardware entry in `resolved[]` has `ports` (data ports by speed, for example "8 x 10G, 8 x 5G, 12 x 1G"). With `--min-ports` it also has `port_check` (`pass`, and `have` against `required`). Answer port questions from these fields only.
 6. An `{"error": ...}` output means the fetch failed or the request is not supported. Report it in one line and stop.
 
 If node cannot reach the network but curl can, save each needed file with curl (`curl -s -o ds-models.json https://raw.githubusercontent.com/jclark1978/ds-grabber/main/data/models.json`, and the same `data/models.json` path from `palo-ds-grabber` as `pa-models.json` and from `cisco-ds-grabber` as `cisco-models.json`), then add `--data ds-models.json --palo-data pa-models.json --cisco-data cisco-models.json` to the command.
 
-Everything the answer needs comes from the helper's JSON output. Do not list or fetch the data repositories yourself, do not parse the report HTML, and do not web search to confirm a spec. If the user asks for something the helper does not output, say it is not in the datasheet data.
+Everything the answer needs comes from the helper's JSON output. Do not list or fetch the data repositories yourself, do not read or parse the report HTML, and do not web search to confirm a spec. If the user asks for something the helper does not output, say it is not in the datasheet data.
 
 Shell rules for this skill, with no exceptions:
 - One plain command per call: no `>` redirect, no `$(...)`, no backtick, no variable, no `cd ... && ...`. A line like that cannot be read as plain commands and always raises an approval.
@@ -80,10 +84,13 @@ Shell rules for this skill, with no exceptions:
 ## Step 1: Resolve the models
 - FortiGate names: the helper strips FortiGate, FortiWiFi, Rugged, FGT, FG-, FWF-, FGR- and spaces, and matches bare codes such as 90G, 51G, 1800F-DC or VM04S. A plain code such as 70G means the FortiGate model unless the user said FortiWiFi or Rugged.
 - Competitor names: PA-3410, 3410, "Palo Alto 3410"; "Firepower 1150", FPR-1150, 1150, "Secure Firewall 3110", 3110; MX85, "Meraki MX85", C8111-G2-MX, "vMX Small"; "TDv 8 vCPU AWS", "ASAv10 Azure". A bare code tries FortiGate first, then Palo Alto and Cisco.
-- Every entry in `unresolved[]` needs the user (no report is written while any remain; the output shows `report_skipped`): when it has `candidates`, ask which one with the `question` tool, one option per candidate, and wait. With no candidates, say the model is not in the datasheet data. Never guess. Then run the same command again with the settled names.
-- More than 4 models: ask the user to pick up to 4.
+- Every entry in `unresolved[]` needs the user. No report is written while any remain (`no_report` says so), so no artifact is created either.
+  - When it has `candidates`: call the `question` tool with the question "Which model did you mean by <query>?" and one option per candidate, exactly as printed. Do not write the question in the reply. Call it as the last action of the turn. Only if the tool returns an error, ask the same question in chat.
+  - With no candidates: say the model is not in the datasheet data. Never guess.
+  - Then run the same command again with the settled names.
+- More than 4 models: ask in chat which 4 to compare.
 
-## Step 2a: Chat table, FortiGate only (unchanged from v1.0)
+## Step 2a: Chat table, FortiGate only
 Take the entries from `resolved[]` and post one markdown table.
 - Columns: Spec, then one column per model (use `model`), in the order of `resolved[]`: the helper sorts them smallest to largest (hardware by model number, then VMs by size), whatever order the user typed. Keep that order. With exactly 2 models add a last column "<second> vs <first>" with the percent difference, "Same" when equal, one decimal when under 1%.
 - Rows, in this order, only when at least one model has the field:
@@ -99,7 +106,7 @@ Take the entries from `resolved[]` and post one markdown table.
 ## Step 2b: Chat output, cross-vendor
 Vendors test differently, so numbers are not like-for-like. Every cross-vendor reply says so and shows the software each competitor figure was measured on.
 
-1. Match mode only, first: one short table from `match`, columns Vendor, Closest model, Figure, Difference, Next size. Fill it from `match.results[]`: `vendor_label`, `best.model`, `best.anchor`, `best.diff_pct` (as "+7%", "-12%", "Same" when 0), and `alternative.model` with its `anchor` ("None" when null). Above it, one line: "Matched on <match.anchor.basis>: <match.source_model> is <match.anchor.value> (<match.anchor.metric>)." Add each result's `note` when present. For each entry in `match.skipped[]`, one line: "<vendor_label>: no match, <reason>."
+1. Match mode only, first: one short table from `match`, columns Vendor, Closest model, Figure, Difference, Next size. Fill it from `match.results[]`: `vendor_label`, `best.model`, `best.anchor`, `best.diff_pct` (as "+7%", "-12%", "Same" when 0), and `alternative.model` with its `anchor` ("None" when null). Above it, one line: "Matched on <match.anchor.basis>: <match.source_model> is <match.anchor.value> (<match.anchor.metric>)." Add each result's `note` when present. For each entry in `match.unmatched[]`, one line: "<vendor_label>: no match, <reason>."
    - Matching rules, for your explanation if asked: threat throughput for hardware (FortiGate Threat Protection, Palo Alto Threat Prevention, Cisco FTD FW + AVC + IPS because Cisco publishes no figure with anti-malware, Meraki Advanced Security), vCPU count for virtual. Hardware matches only hardware. Rugged matches rugged when one is within 2x. Older E-generation FortiGates and variant models (POE, DSL, 5G and so on) are left out of FortiGate picks.
 2. Post `table_md` exactly as printed. With `--min-ports` it already ends with a "Data Ports by Speed" row; add one line saying which models meet the requirement, from `port_check`, and the `match.port_filter` used. It is already in the right order (FortiGate first, then Palo Alto, Cisco FTD, Meraki), formatted, with best values in bold only on rows where every vendor's metric is a close match. Do not rebuild it, reorder it or add bold.
 3. Under it: "† Different test method, or the closest figure the vendor publishes." Then each line from `caveats[]` as a short bullet list.
@@ -108,31 +115,37 @@ Vendors test differently, so numbers are not like-for-like. Every cross-vendor r
 6. One line per model: "<model> datasheet: <spec_url>".
 7. Mention once that performance values are "up to" figures.
 
-When `report_skipped` says "no comparable model found" (for example a Palo Alto request for a FortiGate VM, or an ASAv source), say why from `match.skipped[]` and stop; there is no table or report.
+When `no_report` says "no comparable model found" (for example a Palo Alto request for a FortiGate VM, or an ASAv source), say why from `match.unmatched[]` and stop; there is no table, report or artifact.
 
-## Step 3: Side-by-side report (every run that resolved its models)
-The command in Step 0 already wrote it; never build or edit it any other way.
-- The helper copies the skill's template `skill:fortigate-head-to-head/fortigate-head-to-head-template.html` and fills ONLY the JSON inside `<script id="compare-data" type="application/json">`. Never edit the template or the generated file by hand, and never paste records yourself.
-- FortiGate only: the v1.0 layout. Cross-vendor: the competitive layout, with vendor cards, how the match was chosen, every value with the vendor's metric name and a Loose or Nearest tag where the tests differ, hardware, comparison notes, all published specs per model, and test conditions per vendor.
-- File name: `fortigate-head-to-head-<ID1>-vs-<ID2>[-vs-...]-YYYY-MM-DD.html` in the session working directory (`report`), full path in `report_path`.
-- The data is embedded, so the report opens with no network access and no GitHub permissions for whoever reads it. It adds datasheet links, Expand/Collapse, Export CSV and Print / Save PDF.
-- After the table and its sentences, add one line: "Side-by-side report: `<report>`".
+## Step 3: Publish the report as an artifact (every run that wrote a report)
+The command in Step 0 already wrote the report file (`report`) in the session working directory, from the skill's template, with the data embedded. Publish that file as `index.html` of a FortiAgent artifact page. Do this in the same turn as the helper run, before the chat reply: an artifact still empty when the turn ends is discarded.
 
-## Opening the report (every attended run)
-End every reply that wrote a report by asking whether to open it, with the `question` tool:
-- Question: "Open the full Fortinet-formatted side-by-side report in your browser?"
-- Options, each with its description:
-  - "Yes, open it" - description: "Every spec, plus hardware, ports, power, test-condition footnotes and datasheet links. Print to PDF or export to CSV."
-  - "Not now" - description: "The report stays saved in this chat's folder."
-- "Yes, open it": open `report_path` from this run with the platform's opener in a ```bash block: `open <path>` on macOS, `start "" <path>` on Windows, `xdg-open <path>` on Linux. The shell call may ask for approval; a refusal is final, so report it and give the path again as a clickable inline link. Only ever open a local file written by this skill.
-- "Not now", or the user dismisses the question: reply in one line with the file name so they can open it later. Do not ask again.
-- If the question tool is unavailable, end the reply instead with exactly the block below; when the user clicks it, the line is sent verbatim, so treat it like "Yes, open it":
+There is no tool to list existing artifacts, so this skill keeps one memory record per comparison. `artifact.key` is the same every time the same request runs, so a rerun writes a new version to the same artifact instead of making a duplicate.
 
-<FollowUp>
-📄 Open the full Fortinet report (every spec, footnotes, PDF/CSV)
-</FollowUp>
+1. Look up the memory record named exactly `artifact.memory_record` (for example `FGT-H2H artifact compare:FG-90G+FG-120G`).
+2. Record found: call `write_artifact_file` with that record's `artifactId`, file `index.html`, `source` set to `report`, and `summary` "Datasheet refresh <YYYY-MM-DD>". Then update that record's `last_written`.
+3. No record, or the write in step 2 returns an error (the artifact is gone, or it was created on another computer):
+   - Call `create_artifact` with `title` = `artifact.title`, `kind` = `page`, and `style` = the Fortinet brand style. The brand style installs `style/tokens.css` and `style/logos/`, which the template links.
+   - Call `write_artifact_file` with the returned ID, file `index.html`, `source` set to `report`, and `summary` "First version <YYYY-MM-DD>".
+   - Save the memory record (create it, or replace the old one).
+4. The memory record is exactly this, one record per key, every field filled. Never save a summary, never put more than one key in a record, never leave out the ID:
+   ```
+   name: FGT-H2H artifact <artifact.key>
+   key: <artifact.key>
+   artifactId: <art_xxxxxxxx>
+   title: <artifact.title>
+   models: <every resolved[].model_id, comma separated>
+   last_written: <YYYY-MM-DD>
+   ```
+5. Write results: an error means the file was not saved; fix the cause once (for example create a new artifact as in step 3) and report it in one line if it still fails. A warning means it was saved; warnings need no mention unless the user asks.
+6. Always pass the file with `source`. Never send the report as `content`, never edit `index.html` with `edit_artifact_file`, never edit the template or the generated file by hand, and never paste records yourself. Ordinary file write and edit tools put files in the chat folder, not in the artifact.
+7. After the table and its sentences, add one line: "Full side-by-side report: the <artifact.title> artifact, open beside the chat. Export it as PDF or HTML from the artifact."
 
-- Never ask or show the button when the run wrote no report (a model is still unresolved, no comparable model, or the fetch failed), or when the reply goes somewhere without interactive elements (a channel send).
+What the report contains:
+- FortiGate only: model cards, every published spec in sections, hardware, test conditions and datasheet links.
+- Cross-vendor: vendor cards, how the match was chosen, every value with the vendor's metric name and a Loose or Nearest tag where the tests differ, hardware, comparison notes, all published specs per model, and test conditions per vendor.
+- Expand all, Collapse all and Copy CSV. Print / Save PDF appears only outside FortiAgent; inside, the artifact's own export does that.
+- All data is embedded. The page makes no network requests except Google Fonts.
 
 ## Rules
 - Every spec comes from the datasheet data through `ds-specs.js`. Never invent or remember a value, for any vendor. If something is not found, say so.
@@ -142,5 +155,6 @@ End every reply that wrote a report by asking whether to open it, with the `ques
 - Competitor model names always carry their vendor, exactly as the helper prints them in `model`: "Palo Alto PA-3410", "Cisco Secure Firewall 3110 (FTD)", "Cisco Firepower 1150 (FTD)", "Cisco Meraki MX95". Never shorten them to a bare model number in chat, sentences or tables.
 - Cross-vendor replies always say figures are not like-for-like, show the software version, and never claim a FortiGate win on a † row.
 - Use "Not published" for a competitor field its datasheet does not list. Never say "not disclosed".
+- One artifact per comparison, found through its memory record. Never create a second artifact for a key that has a working record.
 - One plain shell command per call, all writes inside the session working directory, no commands that print credentials.
-- No em dashes. Plain, direct language. Product names exactly: FortiGate, FortiWiFi, FortiSwitch, FortiAP; Palo Alto Networks, PAN-OS; Cisco Secure Firewall, Firepower, Threat Defense (FTD), Meraki MX.
+- No em dashes. Plain, direct language. Oxford comma. No registered or trademark symbols in running text. Product names exactly: FortiGate, FortiWiFi, FortiSwitch, FortiAP; Palo Alto Networks, PAN-OS; Cisco Secure Firewall, Firepower, Threat Defense (FTD), Meraki MX.

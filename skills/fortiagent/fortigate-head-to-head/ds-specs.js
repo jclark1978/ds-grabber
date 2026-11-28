@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-/* ds-specs.js v1.1.0 - FortiGate Head-to-Head helper (Node 14+, no dependencies).
+/* ds-specs.js v2.0.0 - FortiGate Head-to-Head helper (Node 14+, no dependencies).
  *
  * Fetches datasheet data, resolves the model names the user typed, and prints one
  * JSON document. With --report it also writes the HTML report from the skill
- * template, with the data embedded, so nothing is retyped.
+ * template, with the data embedded, so nothing is retyped. The agent publishes
+ * that file to a FortiAgent artifact as index.html (output field "artifact").
  *
  * Data (all public GitHub repos, refreshed weekly from official datasheets):
  *   FortiGate / FortiWiFi / Rugged   jclark1978/ds-grabber
@@ -21,8 +22,10 @@
  *   node ds-specs.js --match auto --min-ports 10G:6 --report auto MX450   only models with 6+ ports at 10G or faster
  *   node ds-specs.js --data ds-models.json --palo-data pa-models.json --cisco-data cisco-models.json ...
  *
- * Output (FortiGate only): { source, resolved[], unresolved[], report, report_path }  (v1.0 shape)
+ * Output (FortiGate only): { source, resolved[], unresolved[], report, report_path, artifact }
  * Output (cross-vendor):   adds mode, cross_vendor, match, table_md, caveats; resolved[] adds vendor, software.
+ * artifact = { key, title, memory_record } when a report was written.
+ * no_report = the reason when no report was written.
  * On failure: { "error": "..." } and exit code 1.
  */
 'use strict';
@@ -31,9 +34,9 @@ var https = require('https');
 var fs = require('fs');
 var path = require('path');
 
-var VERSION = '1.2.0';
-// Pinned to this version's tag so the template always matches the helper.
-var TEMPLATE_URL = 'https://raw.githubusercontent.com/jclark1978/ds-grabber/fortiagent-h2h-v1.2.0/skills/fortiagent/fortigate-head-to-head/fortigate-head-to-head-template.html';
+var VERSION = '2.0.0';
+// Pinned to this version's branch so the template always matches the helper.
+var TEMPLATE_URL = 'https://raw.githubusercontent.com/jclark1978/ds-grabber/fortiagent-h2h-v2.0.0/skills/fortiagent/fortigate-head-to-head/fortigate-head-to-head-template.html';
 var MIN_PORTS = []; // [{ speed: 10, count: 6, label: '10G' }] from --min-ports 10G:6
 var BASES = {
   fortinet: 'https://raw.githubusercontent.com/jclark1978/ds-grabber/main/',
@@ -148,14 +151,14 @@ function getText(url, hops) {
     }).on('error', reject);
   });
 }
-// Make sure a v1.1+ template sits in the current folder; download it from GitHub when it is missing or old.
+// Make sure a v2 (artifact) template sits in the current folder; download it from GitHub when it is missing or old.
 function ensureTemplate() {
   var local = [path.join(process.cwd(), TEMPLATE), path.join(path.dirname(process.argv[1]), TEMPLATE)].filter(function (p) {
-    return fs.existsSync(p) && /TEMPLATE v1\.[1-9]/.test(fs.readFileSync(p, 'utf8'));
+    return fs.existsSync(p) && /TEMPLATE v2\./.test(fs.readFileSync(p, 'utf8'));
   })[0];
   if (local) return Promise.resolve(local);
   return getText(TEMPLATE_URL).then(function (html) {
-    if (!/compare-data/.test(html) || !/TEMPLATE v1\.[1-9]/.test(html)) throw new Error('downloaded template is not valid: ' + TEMPLATE_URL);
+    if (!/compare-data/.test(html) || !/TEMPLATE v2\./.test(html)) throw new Error('downloaded template is not valid: ' + TEMPLATE_URL);
     fs.writeFileSync(TEMPLATE, html, 'utf8');
     return path.resolve(TEMPLATE);
   }, function (e) {
@@ -455,7 +458,7 @@ function candidatePool(line, pools, rugged, basis) {
     if (line === 'fortinet') {
       if (/^FWF-/.test(r.model_id)) return false;
       if (rugged !== /^FGR-/.test(r.model_id)) return false;
-      if (/^FGR?-\d+E\b/.test(r.model_id)) return false; // E generation: older models, skip for new sizing
+      if (/^FGR?-\d+E\b/.test(r.model_id)) return false; // E generation: older models, left out of new sizing
       return !VARIANT.test(r.model_id.replace(/\/-DC$/, ''));
     }
     if (line === 'palo' || line === 'ftd') return rugged === isRugged(it);
@@ -485,7 +488,7 @@ function matchLine(src, line, pools) {
       : (src.line === 'meraki' ? 'the Meraki vMX datasheet lists no vCPU count, and FortiGate VM datasheets list no throughput, so there is no common basis'
       : 'this virtual model has no vCPU count in its datasheet');
     else if (src.line === 'asa') r0 = 'Cisco publishes only ASA firewall figures for this model, no threat throughput';
-    return { skip: true, reason: r0 };
+    return { none: true, reason: r0 };
   }
   var noPortData = 0;
   function score(pool) {
@@ -512,7 +515,7 @@ function matchLine(src, line, pools) {
           fortinet: 'no FortiGate VM size matches' }[line] || 'no virtual models with a vCPU count'
       : 'no ' + LINES[line].label + ' models with a comparable figure' +
         (MIN_PORTS.length ? ' and ' + MIN_PORTS.map(function (r) { return r.count + '+ ports at ' + r.label + ' or faster'; }).join(' and ') : '');
-    return { skip: true, reason: why };
+    return { none: true, reason: why };
   }
   scored.sort(function (x, y) { return (x.d - y.d) || cmpKey(tieKey(x.it), tieKey(y.it)); });
   var best = scored[0];
@@ -627,7 +630,7 @@ function hwRowsFor(item) {
   return {
     'Data Ports by Speed': portsText(item),
     'Interfaces': ifs ? wan + ifs : null,
-    'Storage': typeof hw.storage === 'string' && !/^[—–-]$/.test(hw.storage) ? hw.storage : (hw.storage ? null : null),
+    'Storage': typeof hw.storage === 'string' && !/^[\u2014\u2013-]$/.test(hw.storage) ? hw.storage : (hw.storage ? null : null),
     'Rack Units': hw.rack_units != null ? String(hw.rack_units) : null,
     'Desktop Form Factor': hw.desktop != null ? (hw.desktop ? 'Yes' : 'No') : null,
     'Power': power,
@@ -721,11 +724,38 @@ function writeReport(out, payloadObj) {
   var html = fs.readFileSync(tpl, 'utf8');
   var re = /<script id="compare-data" type="application\/json">[\s\S]*?<\/script>/;
   if (!re.test(html)) throw new Error('template is missing the compare-data block');
-  if (payloadObj.cross && !/TEMPLATE v1\.1/.test(html)) throw new Error('template is older than v1.1; rewrite ' + TEMPLATE + ' from the skill');
+  if (!/TEMPLATE v2\./.test(html)) throw new Error('template is older than v2.0; rewrite ' + TEMPLATE + ' from the skill');
   var payload = JSON.stringify(payloadObj).replace(/<\//g, '<\\/');
   var block = '<script id="compare-data" type="application/json">' + payload + '</script>';
   fs.writeFileSync(path.basename(out), html.replace(re, function () { return block; }), 'utf8');
   return path.basename(out);
+}
+// One artifact per comparison subject. The key is stable for the same request, so a rerun
+// writes a new version to the same artifact (the agent keeps key -> artifactId in memory).
+function artifactInfo(ids, names, match, srcId) {
+  var ports = MIN_PORTS.length ? ':ports=' + MIN_PORTS.map(function (r) { return r.label + 'x' + r.count; }).join(',') : '';
+  var key = match
+    ? 'match:' + String(match).toLowerCase().replace(/\+/g, ',') + ':' + srcId + ports
+    : 'compare:' + ids.join('+') + ports;
+  var shortName = function (n) { return String(n).replace(/^FortiGate\s+Rugged\s+/, 'Rugged ').replace(/^FortiGate\s+/, ''); };
+  var tight = function (n) { return shortName(n).replace(/^Palo Alto\s+/, '').replace(/^Cisco Meraki\s+/, '').replace(/^Cisco\s+/, ''); };
+  var title;
+  if (match) {
+    // Stable title for a match subject: the picks can change when datasheets change, the subject does not.
+    var t = String(match).toLowerCase(), who = [];
+    if (/auto|all|competitors/.test(t)) who = ['competitors'];
+    else {
+      if (/palo|pa\b|pan/.test(t)) who.push('Palo Alto');
+      if (/cisco/.test(t)) who.push('Cisco');
+      else { if (/ftd|firepower|securefirewall|sfw/.test(t)) who.push('Cisco FTD'); if (/meraki|mx/.test(t)) who.push('Meraki MX'); }
+      if (/fortigate|fortinet|fg/.test(t)) who.push('FortiGate');
+    }
+    title = 'Head-to-Head: ' + shortName(names[0]) + ' vs closest ' + (who.length < 3 ? who.join(' and ') : who.slice(0, -1).join(', ') + ', and ' + who[who.length - 1]);
+  } else {
+    title = 'Head-to-Head: ' + names.map(shortName).join(' vs ');
+    if (title.length > 80) title = 'Head-to-Head: ' + names.map(tight).join(' vs ');
+  }
+  return { key: key, title: title, memory_record: 'FGT-H2H artifact ' + key };
 }
 function autoName(ids) {
   var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -826,11 +856,12 @@ function finishFG(fg, items, unresolved, report) {
     unresolved: unresolved
   };
   if (report) {
-    if (unresolved.length) out.report_skipped = 'resolve every model before building the report';
+    if (unresolved.length) out.no_report = 'resolve every model before building the report';
     else {
       var name = report === 'auto' ? autoName(recs.map(function (r) { return r.model_id; })) : report;
       out.report = writeReport(name, { models: recs.map(function (r) { return r.model_id; }), records: recs });
       out.report_path = path.resolve(out.report);
+      out.artifact = artifactInfo(recs.map(function (r) { return r.model_id; }), recs.map(function (r) { return r.model; }), null, null);
     }
   }
   process.stdout.write(JSON.stringify(out, null, 1) + '\n');
@@ -865,11 +896,11 @@ function finishCross(fg, comp, items, unresolved, report, match) {
     var sa = anchorOf(src);
     matchOut = { source_model: displayName(src), source_model_id: src.rec.model_id, port_filter: MIN_PORTS.length ? MIN_PORTS.map(function (r) { return r.count + ' x ' + r.label + '+'; }).join(', ') : null,
                  anchor: sa ? { basis: sa.basis === 'vcpu' ? 'vCPU count' : 'threat throughput', metric: sa.label || 'vCPU', value: anchorText(sa) } : null,
-                 results: [], skipped: [] };
+                 results: [], unmatched: [] };
     var picked = [src];
     targets.forEach(function (t) {
       var m = matchLine(src, t, pools);
-      if (m.skip) return matchOut.skipped.push({ line: t, vendor_label: LINES[t].label, reason: m.reason });
+      if (m.none) return matchOut.unmatched.push({ line: t, vendor_label: LINES[t].label, reason: m.reason });
       matchOut.results.push(m.out);
       picked.push(m.best.it);
     });
@@ -885,12 +916,12 @@ function finishCross(fg, comp, items, unresolved, report, match) {
   });
   out.unresolved = unresolved;
   if (unresolved.length) {
-    if (report) out.report_skipped = 'resolve every model before building the report';
+    if (report) out.no_report = 'resolve every model before building the report';
     process.stdout.write(JSON.stringify(out, null, 1) + '\n');
     return;
   }
   if (items.length < 2) {
-    out.report_skipped = 'no comparable model found';
+    out.no_report = 'no comparable model found';
     process.stdout.write(JSON.stringify(out, null, 1) + '\n');
     return;
   }
@@ -901,6 +932,8 @@ function finishCross(fg, comp, items, unresolved, report, match) {
     var name = report === 'auto' ? autoName(items.map(function (it) { return it.rec.model_id; })) : report;
     out.report = writeReport(name, { version: VERSION, cross: { columns: items.map(displayRecord), rows: cross.rows, caveats: cross.caveats, match: matchOut } });
     out.report_path = path.resolve(out.report);
+    var aMatch = matchOut ? (items.some(function (it) { return it.rec.model_id === matchOut.source_model_id && it.line !== 'fortinet'; }) ? 'fortigate' : match) : null;
+    out.artifact = artifactInfo(items.map(function (it) { return it.rec.model_id; }), matchOut ? [matchOut.source_model] : items.map(displayName), aMatch, matchOut ? matchOut.source_model_id : null);
   }
   process.stdout.write(JSON.stringify(out, null, 1) + '\n');
 }
