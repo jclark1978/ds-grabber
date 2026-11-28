@@ -11,6 +11,7 @@
  *   Palo Alto Networks PA-Series     jclark1978/palo-ds-grabber
  *   Cisco Secure Firewall, Meraki MX jclark1978/cisco-ds-grabber
  *
+ * Up to 5 models per comparison.
  * Writes only the --report file (and the template, fetched from GitHub when it is missing), in the current folder. Never prints credentials.
  *
  * Usage:
@@ -789,7 +790,7 @@ function main() {
     else queries.push(args[i]);
   }
   if (!queries.length) return fail('no models given. Usage: node ds-specs.js [--match auto] [--report auto] 90G 120G');
-  if (queries.length > 4) return fail('compare up to 4 models at a time');
+  if (queries.length > 5) return fail("compare up to 5 models at a time");
   if (match && queries.length !== 1) return fail('--match takes exactly one model');
   if (report && report !== 'auto' && !/\.html$/i.test(report)) return fail('--report needs "auto" or a .html file name');
 

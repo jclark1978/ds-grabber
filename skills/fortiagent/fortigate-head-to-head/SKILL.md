@@ -1,6 +1,6 @@
 ---
 name: FortiGate Head-to-Head
-description: Side-by-side comparison of 2 to 4 FortiGate, FortiWiFi or FortiGate
+description: Side-by-side comparison of 2 to 5 FortiGate, FortiWiFi or FortiGate
   Rugged models (hardware and VM) from official Fortinet datasheet data, or a
   FortiGate against Palo Alto PA-Series, Cisco Secure Firewall (FTD) and Cisco
   Meraki MX models from their own datasheets. Finds the closest competitor model
@@ -88,7 +88,7 @@ Shell rules for this skill, with no exceptions:
   - When it has `candidates`: call the `question` tool with the question "Which model did you mean by <query>?" and one option per candidate, exactly as printed. Do not write the question in the reply. Call it as the last action of the turn. Only if the tool returns an error, ask the same question in chat.
   - With no candidates: say the model is not in the datasheet data. Never guess.
   - Then run the same command again with the settled names.
-- More than 4 models: ask in chat which 4 to compare.
+- More than 5 models: ask in chat which 5 to compare.
 
 ## Step 2a: Chat table, FortiGate only
 Take the entries from `resolved[]` and post one markdown table.
@@ -144,13 +144,22 @@ There is no tool to list existing artifacts, so this skill keeps one memory reco
 What the report contains:
 - FortiGate only: model cards, every published spec in sections, hardware, test conditions and datasheet links.
 - Cross-vendor: vendor cards, how the match was chosen, every value with the vendor's metric name and a Loose or Nearest tag where the tests differ, hardware, comparison notes, all published specs per model, and test conditions per vendor.
+- Match mode: an Ask FortiAgent to add button under each "Next size the other way" model. It appears only inside FortiAgent when the page can send to the chat, never in the Artifacts library, exports, shared views or print, so customer copies stay clean.
 - Expand all, Collapse all and Copy CSV. Print / Save PDF appears only outside FortiAgent; inside, the artifact's own export does that.
 - All data is embedded. The page makes no network requests except Google Fonts.
+
+## Requests sent from the report
+A message sent from the artifact arrives as the user's next turn, marked as sent from the artifact. Treat it as if the user typed it.
+
+"FortiGate Head-to-Head: add the <model> to this comparison ... Run the compare command with these model IDs exactly: <IDs>":
+- Run `node ds-specs.js --report auto <IDs>` with every ID from the message, each as its own argument, in the order given. Do not use `--match`; this is a compare run of the listed models.
+- Keep every model from the earlier comparison. Do not swap one out, and do not ask which to keep: up to 5 models is supported.
+- Post the cross-vendor chat output from Step 2b and publish as in Step 3. The model set is new, so `artifact.key` is new and the report gets its own artifact; the earlier match artifact stays as it was.
 
 ## Rules
 - Every spec comes from the datasheet data through `ds-specs.js`. Never invent or remember a value, for any vendor. If something is not found, say so.
 - Always include each model's datasheet link.
-- Up to 4 models per comparison. A match is one model in, the closest per vendor out.
+- Up to 5 models per comparison. A match is one model in, the closest per vendor out.
 - Matching runs FortiGate to competitors or a competitor to FortiGate, never competitor to competitor.
 - Competitor model names always carry their vendor, exactly as the helper prints them in `model`: "Palo Alto PA-3410", "Cisco Secure Firewall 3110 (FTD)", "Cisco Firepower 1150 (FTD)", "Cisco Meraki MX95". Never shorten them to a bare model number in chat, sentences or tables.
 - Cross-vendor replies always say figures are not like-for-like, show the software version, and never claim a FortiGate win on a † row.
