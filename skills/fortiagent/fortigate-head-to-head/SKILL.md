@@ -67,7 +67,7 @@ The fetch is the purpose of this skill and is expected on every run. Setup is tw
 5. It prints one JSON object. Build everything you print from that output.
    - FortiGate only: `source`, `resolved[]`, `unresolved[]` (each with `query` and `candidates`), `report`, `report_path`, `artifact`.
    - Cross-vendor (any competitor, or `--match`): also `cross_vendor: true`, `mode` ("compare" or "match"), `match` (match mode only), `table_md` (the chat table, ready to post), `caveats[]`, and `resolved[]` entries with `vendor`, `line` and `software`.
-   - `artifact` (only when a report file was written): `key`, `title` and `memory_record`, used in Step 3.
+   - `artifact` (only when a report file was written): `key`, `title`, `memory_record`, `memory_line` and `fingerprint`, used in Step 3.
    - `no_report` (only when no report file was written): the reason.
    - Every hardware entry in `resolved[]` has `ports` (data ports by speed, for example "8 x 10G, 8 x 5G, 12 x 1G"). With `--min-ports` it also has `port_check` (`pass`, and `have` against `required`). Answer port questions from these fields only.
 6. An `{"error": ...}` output means the fetch failed or the request is not supported. Report it in one line and stop.
@@ -120,26 +120,29 @@ When `no_report` says "no comparable model found" (for example a Palo Alto reque
 ## Step 3: Publish the report as an artifact (every run that wrote a report)
 The command in Step 0 already wrote the report file (`report`) in the session working directory, from the skill's template, with the data embedded. Publish that file as `index.html` of a FortiAgent artifact page. Do this in the same turn as the helper run, before the chat reply: an artifact still empty when the turn ends is discarded.
 
-There is no tool to list existing artifacts, so this skill keeps one memory record per comparison. `artifact.key` is the same every time the same request runs, so a rerun writes a new version to the same artifact instead of making a duplicate.
+How artifacts behave, so the steps below make sense:
+- An artifact is one comparison: the exact set of models in the report. `artifact.key` is built from those model IDs, sorted, so the same models give the same key whether the run was a match or a compare and whatever order they were typed. A different set of models, even one more or one fewer, is a different artifact.
+- Titles cannot be changed after `create_artifact`, so an artifact never receives a report for a different set of models.
+- There is no tool to list, find or open artifacts. The memory record below is the only way back to an existing one.
+- Every write saves a version and puts an Open card for the artifact in the chat. A read does neither. So a rerun always writes, even when the data has not changed.
 
-1. Look up the memory record named exactly `artifact.memory_record` (for example `FGT-H2H artifact compare:FG-90G+FG-120G`).
-2. Record found: call `write_artifact_file` with that record's `artifactId`, file `index.html`, `source` set to `report`, and `summary` "Datasheet refresh <YYYY-MM-DD>". Then update that record's `last_written`.
-3. No record, or the write in step 2 returns an error (the artifact is gone, or it was created on another computer):
+1. Read the memory record named exactly `FGT-H2H artifacts` (`artifact.memory_record`). It holds one line per comparison, in this exact form, and nothing else:
+   ```
+   h2h:FG-120G+FG-90G = art_xxxxxxxx
+   ```
+2. A line starts with `artifact.key` followed by ` = `: call `write_artifact_file` with that line's artifact ID, file `index.html`, `source` set to `report`, and `summary` "Datasheet refresh, data <artifact.fingerprint>". The memory record does not change.
+3. No such line, or the write in step 2 returns an error (the artifact is gone or cannot be reached):
    - Call `create_artifact` with `title` = `artifact.title`, `kind` = `page`, and `style` = the Fortinet brand style. The brand style installs `style/tokens.css` and `style/logos/`, which the template links.
-   - Call `write_artifact_file` with the returned ID, file `index.html`, `source` set to `report`, and `summary` "First version <YYYY-MM-DD>".
-   - Save the memory record (create it, or replace the old one).
-4. The memory record is exactly this, one record per key, every field filled. Never save a summary, never put more than one key in a record, never leave out the ID:
-   ```
-   name: FGT-H2H artifact <artifact.key>
-   key: <artifact.key>
-   artifactId: <art_xxxxxxxx>
-   title: <artifact.title>
-   models: <every resolved[].model_id, comma separated>
-   last_written: <YYYY-MM-DD>
-   ```
+   - Call `write_artifact_file` with the returned ID, file `index.html`, `source` set to `report`, and `summary` "First version, data <artifact.fingerprint>".
+   - Add the line `<artifact.key> = <new ID>` to the `FGT-H2H artifacts` record, or create the record with that line. When a line for this key exists with an unreachable ID, replace only that line.
+4. Rules for the `FGT-H2H artifacts` record:
+   - Every line keeps its full key and its full `art_` ID. Never shorten, summarize, merge, reorder or rewrite lines, and never move them into another record.
+   - No version numbers, dates, titles or notes go in it. Those change, and the artifact's version list already shows them.
+   - If memory is full, write the artifact anyway and tell the user in one line that the artifact ID could not be saved to memory. Never make room by changing this record.
 5. Write results: an error means the file was not saved; fix the cause once (for example create a new artifact as in step 3) and report it in one line if it still fails. A warning means it was saved; warnings need no mention unless the user asks.
 6. Always pass the file with `source`. Never send the report as `content`, never edit `index.html` with `edit_artifact_file`, never edit the template or the generated file by hand, and never paste records yourself. Ordinary file write and edit tools put files in the chat folder, not in the artifact.
-7. After the table and its sentences, add one line: "Full side-by-side report: the <artifact.title> artifact, open beside the chat. Export it as PDF or HTML from the artifact."
+7. Never rebuild the report, or any part of it, as an inline widget or `show_widget` view. The artifact is the report.
+8. After the table and its sentences, add one line: "Full side-by-side report: <artifact.title>. Open it from the card in this chat or from the Artifacts library; export it as PDF or HTML from there."
 
 What the report contains:
 - FortiGate only: model cards, every published spec in sections, hardware, test conditions and datasheet links.
@@ -154,7 +157,7 @@ A message sent from the artifact arrives as the user's next turn, marked as sent
 "FortiGate Head-to-Head: add the <model> to this comparison ... Run the compare command with these model IDs exactly: <IDs>":
 - Run `node ds-specs.js --report auto <IDs>` with every ID from the message, each as its own argument, in the order given. Do not use `--match`; this is a compare run of the listed models.
 - Keep every model from the earlier comparison. Do not swap one out, and do not ask which to keep: up to 5 models is supported.
-- Post the cross-vendor chat output from Step 2b and publish as in Step 3. The model set is new, so `artifact.key` is new and the report gets its own artifact; the earlier match artifact stays as it was.
+- Post the cross-vendor chat output from Step 2b and publish as in Step 3. The model set is new, so `artifact.key` is new and the report gets its own artifact; the earlier artifact stays as it was.
 
 ## Rules
 - Every spec comes from the datasheet data through `ds-specs.js`. Never invent or remember a value, for any vendor. If something is not found, say so.
@@ -164,6 +167,6 @@ A message sent from the artifact arrives as the user's next turn, marked as sent
 - Competitor model names always carry their vendor, exactly as the helper prints them in `model`: "Palo Alto PA-3410", "Cisco Secure Firewall 3110 (FTD)", "Cisco Firepower 1150 (FTD)", "Cisco Meraki MX95". Never shorten them to a bare model number in chat, sentences or tables.
 - Cross-vendor replies always say figures are not like-for-like, show the software version, and never claim a FortiGate win on a † row.
 - Use "Not published" for a competitor field its datasheet does not list. Never say "not disclosed".
-- One artifact per comparison, found through its memory record. Never create a second artifact for a key that has a working record.
+- One artifact per set of models, found through its line in the `FGT-H2H artifacts` memory record. Never create a second artifact for a key that has a working line.
 - One plain shell command per call, all writes inside the session working directory, no commands that print credentials.
 - No em dashes. Plain, direct language. Oxford comma. No registered or trademark symbols in running text. Product names exactly: FortiGate, FortiWiFi, FortiSwitch, FortiAP; Palo Alto Networks, PAN-OS; Cisco Secure Firewall, Firepower, Threat Defense (FTD), Meraki MX.

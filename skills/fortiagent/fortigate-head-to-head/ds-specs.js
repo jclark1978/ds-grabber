@@ -25,7 +25,7 @@
  *
  * Output (FortiGate only): { source, resolved[], unresolved[], report, report_path, artifact }
  * Output (cross-vendor):   adds mode, cross_vendor, match, table_md, caveats; resolved[] adds vendor, software.
- * artifact = { key, title, memory_record } when a report was written.
+ * artifact = { key, title, memory_record, memory_line, fingerprint } when a report was written.
  * no_report = the reason when no report was written.
  * On failure: { "error": "..." } and exit code 1.
  */
@@ -731,32 +731,19 @@ function writeReport(out, payloadObj) {
   fs.writeFileSync(path.basename(out), html.replace(re, function () { return block; }), 'utf8');
   return path.basename(out);
 }
-// One artifact per comparison subject. The key is stable for the same request, so a rerun
-// writes a new version to the same artifact (the agent keeps key -> artifactId in memory).
-function artifactInfo(ids, names, match, srcId) {
-  var ports = MIN_PORTS.length ? ':ports=' + MIN_PORTS.map(function (r) { return r.label + 'x' + r.count; }).join(',') : '';
-  var key = match
-    ? 'match:' + String(match).toLowerCase().replace(/\+/g, ',') + ':' + srcId + ports
-    : 'compare:' + ids.join('+') + ports;
+// One artifact per comparison, identified by the exact set of models in the report (sorted, so the
+// order typed and compare vs match mode do not matter). A different set is a different artifact.
+// The title lists the actual models, so it stays true for the artifact's life (titles cannot be renamed).
+var MEMORY_RECORD = 'FGT-H2H artifacts';
+function artifactInfo(ids, names, payload) {
+  var key = 'h2h:' + ids.slice().sort(function (a, b) { return a.localeCompare(b); }).join('+');
   var shortName = function (n) { return String(n).replace(/^FortiGate\s+Rugged\s+/, 'Rugged ').replace(/^FortiGate\s+/, ''); };
   var tight = function (n) { return shortName(n).replace(/^Palo Alto\s+/, '').replace(/^Cisco Meraki\s+/, '').replace(/^Cisco\s+/, ''); };
-  var title;
-  if (match) {
-    // Stable title for a match subject: the picks can change when datasheets change, the subject does not.
-    var t = String(match).toLowerCase(), who = [];
-    if (/auto|all|competitors/.test(t)) who = ['competitors'];
-    else {
-      if (/palo|pa\b|pan/.test(t)) who.push('Palo Alto');
-      if (/cisco/.test(t)) who.push('Cisco');
-      else { if (/ftd|firepower|securefirewall|sfw/.test(t)) who.push('Cisco FTD'); if (/meraki|mx/.test(t)) who.push('Meraki MX'); }
-      if (/fortigate|fortinet|fg/.test(t)) who.push('FortiGate');
-    }
-    title = 'Head-to-Head: ' + shortName(names[0]) + ' vs closest ' + (who.length < 3 ? who.join(' and ') : who.slice(0, -1).join(', ') + ', and ' + who[who.length - 1]);
-  } else {
-    title = 'Head-to-Head: ' + names.map(shortName).join(' vs ');
-    if (title.length > 80) title = 'Head-to-Head: ' + names.map(tight).join(' vs ');
-  }
-  return { key: key, title: title, memory_record: 'FGT-H2H artifact ' + key };
+  var title = 'Head-to-Head: ' + names.map(shortName).join(' vs ');
+  if (title.length > 80) title = 'Head-to-Head: ' + names.map(tight).join(' vs ');
+  // Fingerprint of the embedded data: the same datasheet data gives the same value on every run.
+  var fingerprint = require('crypto').createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 12);
+  return { key: key, title: title, memory_record: MEMORY_RECORD, memory_line: key + ' = <artifactId>', fingerprint: fingerprint };
 }
 function autoName(ids) {
   var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -862,7 +849,7 @@ function finishFG(fg, items, unresolved, report) {
       var name = report === 'auto' ? autoName(recs.map(function (r) { return r.model_id; })) : report;
       out.report = writeReport(name, { models: recs.map(function (r) { return r.model_id; }), records: recs });
       out.report_path = path.resolve(out.report);
-      out.artifact = artifactInfo(recs.map(function (r) { return r.model_id; }), recs.map(function (r) { return r.model; }), null, null);
+      out.artifact = artifactInfo(recs.map(function (r) { return r.model_id; }), recs.map(function (r) { return r.model; }), recs);
     }
   }
   process.stdout.write(JSON.stringify(out, null, 1) + '\n');
@@ -933,8 +920,7 @@ function finishCross(fg, comp, items, unresolved, report, match) {
     var name = report === 'auto' ? autoName(items.map(function (it) { return it.rec.model_id; })) : report;
     out.report = writeReport(name, { version: VERSION, cross: { columns: items.map(displayRecord), rows: cross.rows, caveats: cross.caveats, match: matchOut } });
     out.report_path = path.resolve(out.report);
-    var aMatch = matchOut ? (items.some(function (it) { return it.rec.model_id === matchOut.source_model_id && it.line !== 'fortinet'; }) ? 'fortigate' : match) : null;
-    out.artifact = artifactInfo(items.map(function (it) { return it.rec.model_id; }), matchOut ? [matchOut.source_model] : items.map(displayName), aMatch, matchOut ? matchOut.source_model_id : null);
+    out.artifact = artifactInfo(items.map(function (it) { return it.rec.model_id; }), items.map(displayName), { columns: items.map(displayRecord), rows: cross.rows });
   }
   process.stdout.write(JSON.stringify(out, null, 1) + '\n');
 }
