@@ -27,7 +27,7 @@ OK     fortigate-fortiwifi-30g-series.pdf         pages=[9, 10] rows=106 mapped=
 OK     fortigate-fortiwifi-40f-series.pdf         pages=[8, 9] rows= 72 mapped= 63% models=2
 OK     fortigate-fortiwifi-50g-series.pdf         pages=[12, 13, 14, 15, 16] rows=242 mapped= 73% models=9
 OK     fortigate-fortiwifi-60f-series.pdf         pages=[8, 9] rows= 54 mapped= 75% models=2
-OK     fortigate-fortiwifi-70g-series.pdf         pages=[10, 11, 12, 13] rows=106 mapped= 81% models=7
+OK     fortigate-fortiwifi-70g-series.pdf         pages=[10, 11, 12, 13] rows=104 mapped= 82% models=7
 OK     fortigate-fortiwifi-80f-series.pdf         pages=[9, 10] rows= 61 mapped= 72% models=5
 CHECK  fortigate-vm.pdf                           pages=[7] rows=  8 mapped=100% models=7  <- only 8 rows extracted
 OK     FortiGate_2500E.pdf                        pages=[8] rows= 49 mapped= 87% models=1

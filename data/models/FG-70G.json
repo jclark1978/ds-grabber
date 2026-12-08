@@ -8,7 +8,7 @@
     "spec_url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-fortiwifi-70g-series.pdf#page=10",
     "file": "fortigate-fortiwifi-70g-series.pdf",
     "library_last_updated": null,
-    "sha256": "a977b2a510cf81ac46a25bdfb3398515075c037d0857e557fbadb3cda164a59f"
+    "sha256": "d3efd52bebb1de7c81de8c2f6dd73801bf0a3b810dd838a7c9205fb5847b9dfe"
   },
   "specs": {
     "ips_throughput_mbps": {
@@ -256,7 +256,6 @@
     "Signed Firmware Hardware Switch": "✓",
     "Height x Width x Length (inches)": "1.6 x 8.5 x 6.3",
     "Input Rating": "12V DC, 3A",
-    "Power Supply Efficiency Rating": "80Plus Compliant",
     "Maximum Current": "100V/0.4A ,240V/0.2A",
     "Total Available PoE Power Budget": "—",
     "Power Required": "Powered by External DC Power Adapter, 100–240V AC, 50/60 Hz",

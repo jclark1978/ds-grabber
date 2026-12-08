@@ -5,7 +5,7 @@
  34  Height x Width x Length (inches)    [FortiGate_2500E.pdf, FortiGate_7000_Series_Bundle.pdf, FortiGate_80E_Series.pdf, ...]
  33  Operating Altitude    [FortiGate_2500E.pdf, FortiGate_80E_Series.pdf, FortiGate_FortiWiFi_30E.pdf, ...]
  28  Signed Firmware Hardware Switch    [fortigate-1000f-series.pdf, fortigate-120g-series.pdf, fortigate-1800f-series.pdf, ...]
- 21  Power Supply Efficiency Rating    [fortigate-1000f-series.pdf, fortigate-120g-series.pdf, fortigate-200g-series.pdf, ...]
+ 20  Power Supply Efficiency Rating    [fortigate-1000f-series.pdf, fortigate-120g-series.pdf, fortigate-200g-series.pdf, ...]
  18  AC Current (Maximum)    [FortiGate_7000_Series_Bundle.pdf, fortigate-1000f-series.pdf, fortigate-1800f-series.pdf, ...]
  18  AC Power Supply    [fortigate-1000f-series.pdf, fortigate-1800f-series.pdf, fortigate-2200e-series.pdf, ...]
  12  Maximum Current    [FortiGate_2500E.pdf, FortiGate_FortiWiFi_30E.pdf, FortiGate_Rugged_Series.pdf, ...]

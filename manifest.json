@@ -249,10 +249,10 @@
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-3700f-series.pdf"
     },
     "fortigate-3800g-series.pdf": {
-      "bytes": 9534991,
-      "downloaded": "2026-11-17T12:21:12+00:00",
+      "bytes": 9537494,
+      "downloaded": "2026-12-08T00:36:22+00:00",
       "last_updated": null,
-      "sha256": "e14112ebf1fe486d16817103a767c329bb39b4314c88fa247308f2982d37783c",
+      "sha256": "152e7fef3f47265e85d87d7945181dd9127b8e6aa0313ebcee52faa4d4c95586",
       "title": "FortiGate 3800G Series Data Sheet",
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-3800g-series.pdf"
     },
@@ -377,10 +377,10 @@
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-fortiwifi-60f-series.pdf"
     },
     "fortigate-fortiwifi-70g-series.pdf": {
-      "bytes": 5836114,
-      "downloaded": "2026-11-17T12:21:19+00:00",
+      "bytes": 5835212,
+      "downloaded": "2026-12-08T00:36:23+00:00",
       "last_updated": null,
-      "sha256": "a977b2a510cf81ac46a25bdfb3398515075c037d0857e557fbadb3cda164a59f",
+      "sha256": "d3efd52bebb1de7c81de8c2f6dd73801bf0a3b810dd838a7c9205fb5847b9dfe",
       "title": "FortiGate FortiWiFi 70G Series Data Sheet",
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-fortiwifi-70g-series.pdf"
     },
@@ -417,6 +417,6 @@
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/managed-fortigate-svc.pdf"
     }
   },
-  "generated": "2026-11-17T12:25:44+00:00",
+  "generated": "2026-12-08T00:36:23+00:00",
   "source": "https://www.fortinet.com/resources/data-sheets"
 }
