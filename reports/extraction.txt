@@ -13,7 +13,7 @@ OK     fortigate-3500g-series.pdf                 pages=[8] rows= 56 mapped= 83%
 OK     fortigate-3700f-series.pdf                 pages=[8] rows= 55 mapped= 85% models=2
 OK     fortigate-3800g-series.pdf                 pages=[8] rows= 59 mapped= 79% models=2
 OK     fortigate-400f-series.pdf                  pages=[8] rows= 57 mapped= 82% models=2
-OK     fortigate-400g-series.pdf                  pages=[8] rows= 56 mapped= 85% models=2
+OK     fortigate-400g-series.pdf                  pages=[8] rows= 57 mapped= 84% models=2
 OK     fortigate-4200f-series.pdf                 pages=[8] rows= 59 mapped= 81% models=2
 OK     fortigate-4400f-series.pdf                 pages=[8] rows= 59 mapped= 81% models=2
 OK     fortigate-4800f-series.pdf                 pages=[9, 10] rows= 58 mapped= 81% models=3

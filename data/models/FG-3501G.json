@@ -8,7 +8,7 @@
     "spec_url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-3500g-series.pdf#page=8",
     "file": "fortigate-3500g-series.pdf",
     "library_last_updated": null,
-    "sha256": "bd634f25f4ac501fb46d9be699a62b872db9a9778027d0055392087f88e3b797"
+    "sha256": "fa1b1ca649865387cd0a39e0beca10a1d7ddd302b7699c8c8a1fbdb0502387f2"
   },
   "specs": {
     "ips_throughput_mbps": {
@@ -281,7 +281,7 @@
     "Height x Width x Length (inches)": "3.5 x 17.4 x 20.8",
     "AC Power Supply": "100-240 VAC, 60-50 Hz",
     "AC Current (Maximum)": "12A@100V, 9A@240V",
-    "Power Supply Efficiency Rating": "80+ Compliant",
+    "Power Supply Efficiency Rating": "80 PLUS",
     "Storage Temperature": "-31°F to 158°F (-35°C to 70°C)",
     "Humidity": "5% to 90% non-condensing",
     "Operating Altitude": "Up to 10 000 ft (3048 m)"

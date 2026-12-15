@@ -8,7 +8,7 @@
     "spec_url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-400g-series.pdf#page=8",
     "file": "fortigate-400g-series.pdf",
     "library_last_updated": null,
-    "sha256": "183ae8eb0d364716dc593b304e64957ed18100c4ea011a446b664433e8ff36ec"
+    "sha256": "313dfdf210669d3856def17337420f7af243d7db808e517a0dde7210fb111afd"
   },
   "specs": {
     "ips_throughput_mbps": {
@@ -286,6 +286,7 @@
     "Height x Width x Length (inches)": "1.75 x 17.0 x 13.5",
     "AC Power Supply": "100–240VAC, 50/60 Hz",
     "AC Current (Maximum)": "6A@100VAC",
+    "Power Supply Efficiency Rating": "80 PLUS Compliant",
     "Storage Temperature": "-31°F to 158°F (-35°C to 70°C)",
     "Humidity": "10% to 90% non-condensing",
     "Operating Altitude": "Up to 10 000 ft (3048 m)"

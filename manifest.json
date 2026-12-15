@@ -201,10 +201,10 @@
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-3000f-series.pdf"
     },
     "fortigate-3000g-series.pdf": {
-      "bytes": 6615623,
-      "downloaded": "2026-11-17T12:21:09+00:00",
+      "bytes": 6609612,
+      "downloaded": "2026-12-15T08:46:03+00:00",
       "last_updated": null,
-      "sha256": "1051bc1bab75453ba79c0c12ba44b7b3be681c73962c0750425aa2b6a3a93fab",
+      "sha256": "c862931440d7a8a7763f6aaeb87a90b3ce725c1bab37aa38fa4bb06c31389a99",
       "title": "FortiGate 3000G Series Data Sheet",
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-3000g-series.pdf"
     },
@@ -233,10 +233,10 @@
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-3500f-series.pdf"
     },
     "fortigate-3500g-series.pdf": {
-      "bytes": 7294392,
-      "downloaded": "2026-11-17T12:21:11+00:00",
+      "bytes": 6888746,
+      "downloaded": "2026-12-15T08:46:03+00:00",
       "last_updated": null,
-      "sha256": "bd634f25f4ac501fb46d9be699a62b872db9a9778027d0055392087f88e3b797",
+      "sha256": "fa1b1ca649865387cd0a39e0beca10a1d7ddd302b7699c8c8a1fbdb0502387f2",
       "title": "FortiGate 3500G Series Data Sheet",
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-3500g-series.pdf"
     },
@@ -265,10 +265,10 @@
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-400f-series.pdf"
     },
     "fortigate-400g-series.pdf": {
-      "bytes": 6358076,
-      "downloaded": "2026-11-17T12:21:12+00:00",
+      "bytes": 6452353,
+      "downloaded": "2026-12-15T08:46:04+00:00",
       "last_updated": null,
-      "sha256": "183ae8eb0d364716dc593b304e64957ed18100c4ea011a446b664433e8ff36ec",
+      "sha256": "313dfdf210669d3856def17337420f7af243d7db808e517a0dde7210fb111afd",
       "title": "FortiGate 400G Series Data Sheet",
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-400g-series.pdf"
     },
@@ -417,6 +417,6 @@
       "url": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/managed-fortigate-svc.pdf"
     }
   },
-  "generated": "2026-12-08T00:36:23+00:00",
+  "generated": "2026-12-15T08:46:05+00:00",
   "source": "https://www.fortinet.com/resources/data-sheets"
 }
